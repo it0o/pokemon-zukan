@@ -288,7 +288,7 @@
   function makeArrowEl(condition) {
     const el = document.createElement('div');
     el.className = 'evo-arrow';
-    el.innerHTML = '&#x2192;';
+    el.innerHTML = '&#x2193;';
     if (condition) {
       const cond = document.createElement('span');
       cond.className = 'evo-condition';
