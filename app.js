@@ -81,6 +81,11 @@
     };
   }
 
+  async function fetchSpeciesMini(id) {
+    const data = await fetchJSON(`${BASE}/pokemon-species/${id}`);
+    return { id: data.id, jaName: getJaName(data.names) };
+  }
+
   // ── Helpers ───────────────────────────────────────────
   function extractId(url) {
     return parseInt(url.split('/').filter(Boolean).pop(), 10);
@@ -177,7 +182,7 @@
     const mini = miniMap[tree.species.id];
     if (mini) {
       tree.species.sprite  = mini.sprite;
-      tree.species.jaName  = null;
+      tree.species.jaName  = mini.jaName || null;
     }
     for (const child of tree.evolvesTo) {
       attachMinis(child, miniMap);
@@ -268,7 +273,7 @@
 
     const nameEl = document.createElement('span');
     nameEl.className = 'evo-name';
-    nameEl.textContent = capitalize(species.name);
+    nameEl.textContent = species.jaName || capitalize(species.name);
 
     const noEl = document.createElement('span');
     noEl.className = 'evo-no';
@@ -395,13 +400,17 @@
       const tree = parseEvolutionTree(chainData.chain);
 
       const allIds = collectAllIds(tree);
-      const minis = await Promise.all(
-        allIds.map(id => fetchPokemonMini(id).catch(() => null))
-      );
+      const [minis, speciesMinis] = await Promise.all([
+        Promise.all(allIds.map(id => fetchPokemonMini(id).catch(() => null))),
+        Promise.all(allIds.map(id => fetchSpeciesMini(id).catch(() => null))),
+      ]);
 
       const miniMap = {};
       for (const mini of minis) {
         if (mini) miniMap[mini.id] = mini;
+      }
+      for (const sm of speciesMinis) {
+        if (sm && miniMap[sm.id]) miniMap[sm.id].jaName = sm.jaName;
       }
       attachMinis(tree, miniMap);
 
